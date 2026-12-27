@@ -2,7 +2,7 @@
 const gases=['H2O','CO2','O2','CH4'],k=[500,14,2,.3],$=id=>document.getElementById(id),v=id=>Number($(id).value),sum=a=>a.reduce((s,x)=>s+x,0),add=(a,b)=>a.map((x,i)=>x+b[i]),sub=(a,b)=>a.map((x,i)=>x-b[i]),fmt=x=>Number.isFinite(x)?x.toLocaleString('ja-JP',{maximumFractionDigits:4}):'計算不可';
 $('comps').innerHTML=gases.map((g,i)=>`<label>${g}<input id="c${i}" type="number" value="${[1,35,1,63][i]}"></label>`).join('');
 const svgNode=(x,y,w,h,title,sub,off=false)=>`<g><rect class="equip ${off?'off':''}" x="${x}" y="${y}" width="${w}" height="${h}" rx="9"/><text class="tag" x="${x+w/2}" y="${y+27}" text-anchor="middle">${title}</text><text class="sub" x="${x+w/2}" y="${y+47}" text-anchor="middle">${sub}</text></g>`;
-const pipe=(d,cls='pipe')=>`<path class="${cls}" d="${d}" marker-end="url(#${cls==='recyclepipe'?'orange':cls==='productpipe'?'green':cls==='ventpipe'?'gray':'blue'})"/>`;
+const pipe=(d,cls='pipe')=>`<path fill="none" stroke-width="3" class="${cls}" d="${d}" marker-end="url(#${cls==='recyclepipe'?'orange':cls==='productpipe'?'green':cls==='ventpipe'?'gray':'blue'})"/>`;
 function diagram(){
  const cfg=$('config').value,rec=$('recycle').value,prod=$('product').value,ko1=$('ko1').value==='on',ko2=$('ko2').value==='on';
  const stage1=cfg==='P'?'P':'R',selectedY=stage1==='P'?165:310,otherY=stage1==='P'?310:165,productY=prod==='P'?165:310,other2Y=prod==='P'?310:165;
