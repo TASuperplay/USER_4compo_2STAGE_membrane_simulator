@@ -1,9 +1,41 @@
 'use strict';
 const gases=['H2O','CO2','O2','CH4'],k=[500,14,2,.3],$=id=>document.getElementById(id),v=id=>Number($(id).value),sum=a=>a.reduce((s,x)=>s+x,0),add=(a,b)=>a.map((x,i)=>x+b[i]),sub=(a,b)=>a.map((x,i)=>x-b[i]),fmt=x=>Number.isFinite(x)?x.toLocaleString('ja-JP',{maximumFractionDigits:4}):'計算不可';
 $('comps').innerHTML=gases.map((g,i)=>`<label>${g}<input id="c${i}" type="number" value="${[1,35,1,63][i]}"></label>`).join('');
-const node=(name,detail,cls='')=>`<div class="node ${cls}"><strong>${name}</strong><small>${detail}</small></div>`,arrow='<span class="arrow" aria-hidden="true">→</span>';
-function diagram(){let cfg=$('config').value,rec=$('recycle').value,prod=$('product').value,first=cfg==='P'?'透過':'非透過',unused=cfg==='P'?'非透過':'透過',p=prod==='P'?'透過':'非透過',other=prod==='P'?'非透過':'透過',r=rec==='P'?'透過':'非透過';let html=`<div class="flow">${node('原料','新規供給＋循環')}${arrow}${node('圧縮機1','第1段供給圧力')}${arrow}${node('KOドラム1',$('ko1').value==='on'?'水分除去 ON':'バイパス OFF',$('ko1').value==='on'?'':'off')}${arrow}${node('膜 第1段','透過／非透過')}</div><div class="branch">${node('第1段 '+first,'第2段へ送る')}${node('第1段 '+unused,'系外排出')}</div><div class="flowhint">第1段${first} → 第2段圧縮機へ</div><div class="flow">${node('圧縮機2','第2段供給圧力')}${arrow}${node('KOドラム2',$('ko2').value==='on'?'水分除去 ON':'バイパス OFF',$('ko2').value==='on'?'':'off')}${arrow}${node('膜 第2段','透過／非透過')}</div><div class="branch">${node('第2段 '+p,'製品ガス','product')}${node('第2段 '+other,rec==='none'?'系外排出':'第1段へ戻す',rec==='none'?'':'recycle')}</div><div class="flowhint">${rec==='none'?'リサイクルなし':`↩ 第2段${r} → 第1段圧縮機入口に戻す`}</div>`;if(rec!=='none'&&rec===prod)html+='<p class="warn">設定矛盾：製品側とリサイクル側が同じです。設定を変更してください。</p>';$('diagram').innerHTML=html;}
-for(const id of ['config','recycle','product','ko1','ko2'])$(id).addEventListener('change',diagram);diagram();
+const svgNode=(x,y,w,h,title,sub,off=false)=>`<g><rect class="equip ${off?'off':''}" x="${x}" y="${y}" width="${w}" height="${h}" rx="9"/><text class="tag" x="${x+w/2}" y="${y+27}" text-anchor="middle">${title}</text><text class="sub" x="${x+w/2}" y="${y+47}" text-anchor="middle">${sub}</text></g>`;
+const pipe=(d,cls='pipe')=>`<path class="${cls}" d="${d}" marker-end="url(#${cls==='recyclepipe'?'orange':cls==='productpipe'?'green':cls==='ventpipe'?'gray':'blue'})"/>`;
+function diagram(){
+ const cfg=$('config').value,rec=$('recycle').value,prod=$('product').value,ko1=$('ko1').value==='on',ko2=$('ko2').value==='on';
+ const stage1=cfg==='P'?'P':'R',selectedY=stage1==='P'?165:310,otherY=stage1==='P'?310:165,productY=prod==='P'?165:310,other2Y=prod==='P'?310:165;
+ const selectedName=stage1==='P'?'透過':'非透過',productName=prod==='P'?'透過':'非透過';
+ let out=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1190 600" role="img" aria-label="選択した2段膜分離プロセスのPFD。圧縮機、KOドラム、2段の膜、製品、排出、リサイクル配管を表示"><defs><marker id="blue" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#08749e"/></marker><marker id="green" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#078458"/></marker><marker id="orange" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#bb7922"/></marker><marker id="gray" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#8596a0"/></marker></defs><text class="title" x="24" y="30">2段膜分離プロセス PFD</text><text class="note" x="24" y="52">模式図 / 圧力は bar abs / KOは圧縮後</text>`;
+ out+=svgNode(140,245,120,65,'C-101','圧縮機1')+svgNode(295,245,120,65,ko1?'V-101':'KOバイパス',ko1?'KOドラム1':'OFF',!ko1)+svgNode(455,230,125,95,'M-101','膜 第1段');
+ out+=svgNode(670,245,120,65,'C-102','圧縮機2')+svgNode(825,245,120,65,ko2?'V-102':'KOバイパス',ko2?'KOドラム2':'OFF',!ko2)+svgNode(995,230,125,95,'M-102','膜 第2段');
+ out+=pipe('M25 278 H140')+pipe('M260 278 H295')+pipe('M415 278 H455')+pipe('M790 278 H825')+pipe('M945 278 H995');
+ // First-stage two outlets, drawn independently and joined to stage 2 only for the selected branch.
+ out+=pipe(`M580 255 H615 V165 H645`,'pipe')+pipe(`M580 300 H615 V310 H645`,'pipe');
+ out+=`<text class="stream" x="595" y="151">S-03 透過</text><text class="stream" x="595" y="335">S-04 非透過</text>`;
+ out+=pipe(`M645 ${selectedY} H655 V278 H670`);
+ out+=pipe(`M645 ${otherY} H652 V${otherY===165?105:390} H760`,'ventpipe');
+ out+=`<text class="stream" x="686" y="${otherY===165?94:407}">第1段 排出</text>`;
+ // Stage 2 outlet branches, with selected product and recycle/disposal paths.
+ out+=pipe('M1120 255 H1140 V165 H1160',prod==='P'?'productpipe':rec==='P'?'recyclepipe':'ventpipe');
+ out+=pipe('M1120 300 H1140 V310 H1160',prod==='R'?'productpipe':rec==='R'?'recyclepipe':'ventpipe');
+ out+=`<text class="stream" x="1040" y="145">S-07 透過</text><text class="stream" x="1040" y="337">S-08 非透過</text>`;
+ out+=`<text class="tag" x="1090" y="${productY===165?119:366}" fill="#078458">製品 (${productName})</text>`;
+ if(rec!=='none'){
+   let recycleY=rec==='P'?165:310;
+   out+=pipe(`M1160 ${recycleY} H1175 V515 H80 V278 H140`,'recyclepipe');
+   out+=`<text class="stream" x="485" y="502">S-09 第2段${rec==='P'?'透過':'非透過'}リサイクル → 第1段入口</text>`;
+ }else out+=`<text class="stream" x="1030" y="${other2Y===165?120:365}">第2段 排出</text>`;
+ if(ko1)out+=pipe('M355 310 V410','waterpipe')+`<text class="stream" x="365" y="432">W-01 凝縮水</text>`;
+ if(ko2)out+=pipe('M885 310 V410','waterpipe')+`<text class="stream" x="896" y="432">W-02 凝縮水</text>`;
+ out+=`<text class="stream" x="20" y="259">S-01 原料</text><text class="stream" x="145" y="225">P1 ${v('p1')} bar</text><text class="stream" x="680" y="225">P2 ${v('p2')} bar</text><text class="note" x="25" y="574">青：プロセス　緑：製品　橙：リサイクル　灰：排出　破線：凝縮水</text></svg>`;
+ if(rec!=='none'&&rec===prod)out+='<p class="warn">設定矛盾：製品側とリサイクル側が同一です。設定を変更してください。</p>';
+ $('diagram').innerHTML=out;
+}
+for(const id of ['config','recycle','product','ko1','ko2','p1','p2'])$(id).addEventListener('change',diagram);
+$('exportPfd').addEventListener('click',()=>{const svg=$('diagram').querySelector('svg');if(!svg)return;let xml=new XMLSerializer().serializeToString(svg),url=URL.createObjectURL(new Blob([xml],{type:'image/svg+xml;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='membrane_2stage_PFD.svg';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+diagram();
 function ko(f,p,t,on){let gas=f.slice(),removed=0;if(on){let ps=133.322368*10**(8.07131-1730.63/(233.426+t)),dry=sum(f)-f[0],frac=Math.min(.999999,ps/p);removed=Math.max(0,f[0]-dry*frac/(1-frac));gas[0]-=removed;}return {gas,removed};}
 function membrane(feed,area,p,q){let r=feed.slice(),P=[0,0,0,0],da=area/20;for(let n=0;n<20;n++){let tot=sum(r);if(tot<1e-14)break;let x=r.map(z=>z/tot),y=x.slice(),flux=[];for(let j=0;j<16;j++){flux=k.map((z,i)=>Math.max(0,z*1e-9*(p*x[i]-q*y[i])));let s=sum(flux);if(s<1e-20)break;y=y.map((z,i)=>.5*z+.5*flux[i]/s);}flux=k.map((z,i)=>Math.max(0,z*1e-9*(p*x[i]-q*y[i])));let take=flux.map(z=>z*da),ratio=Math.min(.999999,...take.map((z,i)=>z>0?r[i]/z:1));take=take.map(z=>z*ratio);r=sub(r,take);P=add(P,take);}return {P,R:r};}
 function model(a,b,c){let recycle=[0,0,0,0],s1,s2,k1,k2,feed1,converged=false;for(let it=0;it<90;it++){feed1=add(c.feed,recycle);k1=ko(feed1,c.p1,c.t1,c.ko1);s1=membrane(k1.gas,a,c.p1,c.q1);k2=ko(s1[c.config],c.p2,c.t2,c.ko2);s2=membrane(k2.gas,b,c.p2,c.q2);let next=c.recycle==='none'?[0,0,0,0]:s2[c.recycle],err=sum(next.map((z,i)=>Math.abs(z-recycle[i])))/(sum(c.feed)+1e-12);recycle=next.map((z,i)=>.55*z+.45*recycle[i]);if(err<1e-7){converged=true;break;}if(sum(recycle)>sum(c.feed)*1e5)break;}if(!converged)return null;feed1=add(c.feed,recycle);k1=ko(feed1,c.p1,c.t1,c.ko1);s1=membrane(k1.gas,a,c.p1,c.q1);k2=ko(s1[c.config],c.p2,c.t2,c.ko2);s2=membrane(k2.gas,b,c.p2,c.q2);let prod=s2[c.product],den=sum(prod)-(c.basis==='dry'?prod[0]:0);return {purity:den>0?prod[c.target]/den*100:0,recovery:c.feed[c.target]>0?prod[c.target]/c.feed[c.target]*100:0,feed1,k1,k2,s1,s2,recycle,prod};}
