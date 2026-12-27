@@ -1,1 +1,1 @@
-{"name": "2段膜分離シミュレーター", "short_name": "膜2段研究", "start_url": "./index.html", "display": "standalone", "background_color": "#eef3f7", "theme_color": "#12334d"}
+{"name":"膜2段プロセスシミュレーター","short_name":"膜2段PWA","start_url":"./index.html","display":"standalone","theme_color":"#10354b","background_color":"#edf3f6"}
